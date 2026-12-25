@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<link rel="manifest" href="./manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#10202B">
+<title>Tur Takvimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10202B; --surface:#17303D; --surface-2:#1E3A47;
+    --gold:#CBA135; --gold-soft:#E4C878; --teal:#5FAE9D; --cream:#F1ECDD;
+    --muted:#8AA0A8; --danger:#C1584A; --line: rgba(241,236,221,0.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    background: radial-gradient(1200px 800px at 50% -10%, #17323F 0%, var(--ink) 55%);
+    color:var(--cream); font-family:'Inter',sans-serif; min-height:100vh;
+    overflow-x:hidden; padding-bottom:40px;
+  }
+  #app{ max-width:480px; margin:0 auto; padding:18px 14px 100px; position:relative;}
+
+  header{ padding: 6px 2px 16px; }
+  .eyebrow{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--teal);
+    font-weight:700; display:flex; align-items:center; gap:6px;}
+  .eyebrow svg{width:13px;height:13px;}
+  h1{ font-family:'Fraunces',serif; font-weight:600; font-size:26px; margin:4px 0 16px; letter-spacing:-0.01em;}
+
+  .tabs{ display:flex; gap:6px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:4px; margin-bottom:18px;}
+  .tab-btn{ flex:1; text-align:center; padding:9px 0; border-radius:10px; border:none; background:transparent;
+    color:var(--muted); font-weight:700; font-size:13.5px; cursor:pointer; font-family:'Inter';}
+  .tab-btn.active{ background:var(--gold); color:var(--ink); }
+  .sync-row{ display:flex; gap:8px; margin-top:2px; }
+  .sync-btn{ flex:1; background:none; border:1px dashed var(--line); color:var(--muted); font-size:11.5px;
+    font-weight:700; padding:8px 0; border-radius:10px; cursor:pointer; font-family:'Inter'; }
+  .sync-btn:active{ background:var(--surface-2); color:var(--cream); }
+  .cloud-status{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); margin-bottom:16px; padding:10px 12px; background:var(--surface-2); border-radius:10px;}
+  .cloud-dot{ width:8px; height:8px; border-radius:50%; background:var(--danger); flex-shrink:0; }
+  .cloud-dot.on{ background:var(--teal); }
+  .tabpane{ display:none; }
+  .tabpane.active{ display:block; }
+
+  .stats-row{ display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .stat-card{ flex:1; min-width:120px; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; position:relative; overflow:hidden;}
+  .stat-card .label{ font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:600;}
+  .stat-card .value{ font-family:'Fraunces',serif; font-size:19px; font-weight:600; margin-top:3px; color:var(--gold-soft);}
+  .stat-card:nth-child(2n) .value{ color:var(--teal); }
+
+  .period-box{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:16px;}
+  .chip-row{ display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+  .chip{ padding:7px 12px; border-radius:20px; background:var(--surface-2); border:1px solid var(--line);
+    color:var(--cream); font-size:12px; font-weight:600; cursor:pointer; }
+  .chip.active{ background:var(--teal); color:var(--ink); border-color:var(--teal); }
+  .period-dates{ display:flex; gap:10px; align-items:center; }
+  .period-dates input{ flex:1; background:var(--surface-2); border:1px solid var(--line); border-radius:10px;
+    padding:9px 10px; color:var(--cream); font-size:13px; font-family:'Inter'; }
+  .period-dates span{ color:var(--muted); font-size:12px; }
+
+  .month-nav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .month-nav .title{ font-family:'Fraunces',serif; font-size:18px; font-weight:600; }
+  .nav-btn{ width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--surface);
+    color:var(--cream); display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .nav-btn:active{ background:var(--surface-2); }
+  .today-btn{ font-size:11px; color:var(--teal); background:none; border:none; font-weight:700; cursor:pointer; letter-spacing:.03em;}
+
+  .cal{ background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:12px 10px 6px; margin-bottom:22px;}
+  .weekday-row{ display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:4px;}
+  .weekday-row div{ text-align:center; font-size:10.5px; color:var(--muted); font-weight:700; letter-spacing:.04em;}
+  .week{ position:relative; margin-bottom:2px;}
+  .daynums{ display:grid; grid-template-columns:repeat(7,1fr); }
+  .daycell{ height:30px; display:flex; align-items:center; justify-content:center; position:relative; }
+  .daycell .num{ font-size:12.5px; width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; color:var(--cream); font-weight:500; position:relative; z-index:2;}
+  .daycell.pad .num{ color:rgba(241,236,221,0.22); }
+  .daycell.today .num{ background:var(--teal); color:var(--ink); font-weight:800; }
+  .daycell.clickable{ cursor:pointer; }
+  .daycell.clickable:active .num{ background:rgba(241,236,221,0.12); }
+  .stamp{ position:absolute; inset:-3px; border:1.4px dashed var(--gold); border-radius:50%; transform:rotate(-9deg); z-index:1; opacity:.85;}
+  .bars{ display:grid; grid-template-columns:repeat(7,1fr); grid-auto-rows:16px; row-gap:3px; margin-bottom:6px; }
+  .bar{ height:16px; font-size:9.5px; font-weight:700; color:#10202B; display:flex; align-items:center;
+    padding:0 6px; white-space:nowrap; overflow:hidden; cursor:pointer;}
+  .bar.cap-l{ border-top-left-radius:8px; border-bottom-left-radius:8px; }
+  .bar.cap-r{ border-top-right-radius:8px; border-bottom-right-radius:8px; }
+
+  .section-title{ font-family:'Fraunces',serif; font-size:16px; font-weight:600; margin:0 0 10px 2px;
+    display:flex; align-items:center; justify-content:space-between;}
+  .section-title span.count{ font-family:'Inter'; font-size:11.5px; color:var(--muted); font-weight:600;}
+  .tour-card{ background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:13px 14px; margin-bottom:10px; display:flex; align-items:center; gap:12px; cursor:pointer; position:relative;}
+  .tour-card.past{ opacity:.55; }
+  .tour-card:active{ background:var(--surface-2); }
+  .stamp-badge{ width:44px; height:44px; border-radius:50%; border:1.6px dashed var(--gold);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; transform:rotate(-8deg); flex-shrink:0; color:var(--gold-soft);}
+  .stamp-badge b{ font-size:13px; line-height:1; font-family:'Fraunces',serif; }
+  .stamp-badge small{ font-size:7.5px; letter-spacing:.04em; text-transform:uppercase; font-weight:700;}
+  .tour-info{ flex:1; min-width:0; }
+  .tour-info .name{ font-weight:700; font-size:14.5px; margin-bottom:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tour-info .dates{ font-size:12px; color:var(--muted); }
+  .tour-info .route{ font-size:11.5px; color:var(--teal); font-weight:700; letter-spacing:.03em; margin-top:2px;}
+  .tour-earn{ font-family:'Fraunces',serif; font-weight:600; font-size:15px; color:var(--teal); text-align:right; flex-shrink:0;}
+  .empty-state{ text-align:center; padding:34px 20px; color:var(--muted); font-size:13.5px; line-height:1.6;
+    background:var(--surface); border:1px dashed var(--line); border-radius:16px;}
+  .empty-state svg{ width:34px; height:34px; margin-bottom:10px; opacity:.6; }
+
+  #fab{ position:fixed; right:22px; bottom:26px; width:56px; height:56px; border-radius:50%; background:var(--gold);
+    color:var(--ink); border:none; font-size:28px; font-weight:700; box-shadow:0 8px 24px rgba(203,161,53,0.35);
+    cursor:pointer; z-index:20; display:flex; align-items:center; justify-content:center; line-height:0;}
+  #fab:active{ transform:scale(0.94); }
+
+  #backdrop{ position:fixed; inset:0; background:rgba(6,14,18,0.6); backdrop-filter:blur(2px); opacity:0;
+    pointer-events:none; transition:opacity .2s ease; z-index:30;}
+  #backdrop.show{ opacity:1; pointer-events:auto; }
+  #sheet{ position:fixed; left:0; right:0; bottom:0; max-width:480px; margin:0 auto; background:var(--surface);
+    border-radius:20px 20px 0 0; padding:10px 18px 22px; transform:translateY(105%);
+    transition:transform .28s cubic-bezier(.32,.72,0,1); z-index:31; max-height:88vh; overflow-y:auto; border-top:1px solid var(--line);}
+  #sheet.show{ transform:translateY(0); }
+  #cloudSheet{ position:fixed; left:0; right:0; bottom:0; max-width:480px; margin:0 auto; background:var(--surface);
+    border-radius:20px 20px 0 0; padding:10px 18px 22px; transform:translateY(105%);
+    transition:transform .28s cubic-bezier(.32,.72,0,1); z-index:31; max-height:88vh; overflow-y:auto; border-top:1px solid var(--line);}
+  #cloudSheet.show{ transform:translateY(0); }
+  .sheet-handle{ width:36px; height:4px; background:var(--line); border-radius:3px; margin:6px auto 14px; }
+  .sheet-title{ font-family:'Fraunces',serif; font-size:19px; font-weight:600; margin-bottom:16px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:11.5px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px;}
+  .field input, .field textarea, .field select{ width:100%; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:10px; padding:11px 12px; color:var(--cream); font-size:14.5px; font-family:'Inter'; outline:none;}
+  .field select{ appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238AA0A8' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat:no-repeat; background-position:right 12px center; background-size:16px;}
+  .field input:focus, .field textarea:focus, .field select:focus{ border-color:var(--teal); }
+  .field textarea{ resize:none; min-height:56px; }
+  .row2{ display:flex; gap:10px; }
+  .row2 .field{ flex:1; min-width:0; }
+  @media (max-width:360px){ .row2{ flex-direction:column; } }
+  .row3{ display:flex; gap:10px; }
+  .row3 .field{ flex:1; }
+  .row3 .field.cur{ flex:0 0 92px; }
+  .sheet-actions{ display:flex; gap:10px; margin-top:6px; }
+  .btn{ flex:1; padding:13px; border-radius:12px; border:none; font-weight:700; font-size:14.5px; cursor:pointer; font-family:'Inter';}
+  .btn-primary{ background:var(--gold); color:var(--ink); }
+  .btn-primary:active{ background:var(--gold-soft); }
+  .btn-ghost{ background:var(--surface-2); color:var(--cream); }
+  .btn-danger{ background:transparent; color:var(--danger); border:1px solid rgba(193,88,74,0.4); flex:none; padding:13px 16px; }
+  .err{ color:#fff; background:var(--danger); font-size:12.5px; font-weight:600; padding:9px 12px; border-radius:8px; margin-bottom:12px; display:none; }
+  .field.invalid input{ border-color:var(--danger); }
+  .loading{ text-align:center; padding:60px 0; color:var(--muted); font-size:13px; }
+  .hint{ font-size:11px; color:var(--muted); margin-top:-10px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="eyebrow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2z"/></svg>
+      Tur Rehberi Defteri
+    </div>
+    <h1>Tur Takvimi</h1>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnCal">Takvim</button>
+      <button class="tab-btn" id="tabBtnEarn">Kazançlar</button>
+    </div>
+    <div class="sync-row">
+      <button class="sync-btn" id="btnCloud">☁ Bulut Senkronu</button>
+      <button class="sync-btn" id="btnExport">⇩ Yedek Al</button>
+      <button class="sync-btn" id="btnImport">⇧ Yedek Yükle</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+    </div>
+  </header>
+
+  <div class="tabpane active" id="tabCalendar">
+    <div id="calWrap"></div>
+    <div id="listWrap"></div>
+  </div>
+
+  <div class="tabpane" id="tabEarnings">
+    <div class="period-box">
+      <div class="chip-row">
+        <div class="chip" data-p="thisMonth">Bu Ay</div>
+        <div class="chip" data-p="lastMonth">Geçen Ay</div>
+        <div class="chip" data-p="thisYear">Bu Yıl</div>
+        <div class="chip" data-p="all">Tümü</div>
+      </div>
+      <div class="period-dates">
+        <input type="date" id="pStart">
+        <span>–</span>
+        <input type="date" id="pEnd">
+      </div>
+    </div>
+    <div id="statsWrap" class="stats-row"></div>
+    <div id="periodListWrap"></div>
+  </div>
+</div>
+
+<button id="fab" aria-label="Tur ekle">+</button>
+<div id="backdrop"></div>
+<div id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheetTitle">Yeni Tur</div>
+  <div class="field">
+    <label>Tur Adı</label>
+    <input id="fTitle" type="text" placeholder="Örn. Kapadokya Balon Turu" maxlength="60">
+  </div>
+  <div class="row2">
+    <div class="field">
+      <label>Başlangıç</label>
+      <input id="fStart" type="date">
+    </div>
+    <div class="field">
+      <label>Bitiş</label>
+      <input id="fEnd" type="date">
+    </div>
+  </div>
+  <div class="row2">
+    <div class="field">
+      <label>Gidiş Parkuru (IATA)</label>
+      <input id="fRoute" type="text" placeholder="IST-ZRH" maxlength="7" style="text-transform:uppercase;">
+    </div>
+    <div class="field">
+      <label>Dönüş Parkuru (IATA)</label>
+      <input id="fReturn" type="text" placeholder="ZRH-IST" maxlength="7" style="text-transform:uppercase;">
+    </div>
+  </div>
+  <div class="hint">Havalimanı kodları opsiyoneldir. Gidiş ve dönüş parkurları "IST-ZRH" şeklinde girilir.</div>
+  <div class="row3">
+    <div class="field">
+      <label>Kazanç</label>
+      <input id="fEarn" type="number" inputmode="decimal" min="0" step="1" placeholder="0">
+    </div>
+    <div class="field cur">
+      <label>Birim</label>
+      <select id="fCurrency">
+        <option value="TRY">₺ TRY</option>
+        <option value="USD">$ USD</option>
+        <option value="EUR">€ EUR</option>
+        <option value="GBP">£ GBP</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label>Not (opsiyonel)</label>
+    <textarea id="fNotes" placeholder="Grup büyüklüğü, müşteri adı vb."></textarea>
+  </div>
+  <div class="err" id="formErr"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-danger" id="btnDelete" style="display:none;">Sil</button>
+    <button class="btn btn-ghost" id="btnCancel">Vazgeç</button>
+    <button class="btn btn-primary" id="btnSave">Kaydet</button>
+  </div>
+</div>
+
+<div id="cloudSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">Bulut Senkronizasyonu</div>
+  <div class="cloud-status">
+    <span class="cloud-dot" id="cloudDot"></span>
+    <span id="cloudStatusText">Bağlı değil — sadece bu cihazda saklanıyor</span>
+  </div>
+  <div class="field">
+    <label>Bin ID</label>
+    <input id="jbBinId" type="text" placeholder="65fa3c2a...">
+  </div>
+  <div class="field">
+    <label>X-Master-Key</label>
+    <input id="jbApiKey" type="text" placeholder="$2b$10$...">
+  </div>
+  <div class="hint">jsonbin.io'da hesap açıp bir bin oluşturun, içeriğine <code>[]</code> yazın. Bin ID'yi adres çubuğundan, X-Master-Key'i hesap panelinizden (API Keys) kopyalayın. Aynı bilgileri telefon ve bilgisayarda girerseniz veriler birkaç saniyede bir otomatik senkronize olur.</div>
+  <div class="err" id="cloudErr"></div>
+  <div class="sheet-actions">
+    <button class="btn btn-danger" id="btnCloudDisable">Senkronu Kapat</button>
+    <button class="btn btn-ghost" id="btnCloudCancel">Vazgeç</button>
+    <button class="btn btn-primary" id="btnCloudSave">Bağlan</button>
+  </div>
+</div>
+
+<script>
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const WEEKDAYS = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+const BAR_COLORS = ["#CBA135","#5FAE9D","#B98BC9","#7AA5D9"];
+const CUR_SYMBOL = { TRY:"₺", USD:"$", EUR:"€", GBP:"£" };
+
+let tours = [];
+let cur = new Date(); cur.setDate(1);
+let editingId = null;
+let storageReady = false;
+let activePeriod = "thisMonth";
+
+const $ = id => document.getElementById(id);
+const fmtMoney = (n, curr) => (CUR_SYMBOL[curr]||curr+" ") + Math.round(n).toLocaleString('tr-TR');
+const toISO = d => { const off=d.getTimezoneOffset(); const dd=new Date(d.getTime()-off*60000); return dd.toISOString().slice(0,10); };
+const parseISO = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+const dayDiff = (a,b) => Math.round((b-a)/86400000);
+const escapeHtml = s => { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; };
+
+/* Persistence: uses Claude's window.storage when available (in-app preview),
+   otherwise falls back to the browser's own localStorage so the app keeps
+   working as a standalone file saved to your phone. */
+const hasClaudeStorage = typeof window.storage !== 'undefined' && window.storage;
+const LOCAL_KEY = 'tur-takvimi-tours';
+
+async function loadTours(){
+  // Always load the local copy first so the calendar renders immediately,
+  // regardless of whether a cloud connection succeeds.
+  try{
+    if(hasClaudeStorage){
+      const res = await window.storage.get('tours', false);
+      tours = res && res.value ? JSON.parse(res.value) : [];
+    } else {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      tours = raw ? JSON.parse(raw) : [];
+    }
+  }catch(e){ tours = []; }
+  tours.forEach(t=>{ if(!t.currency) t.currency = 'TRY'; });
+  storageReady = true;
+  setPeriod('thisMonth');
+  render();
+
+  // Then, if cloud sync is configured, connect in the background.
+  // connectCloud merges/uploads as needed and re-renders once it resolves.
+  const jbSaved = localStorage.getItem(JB_KEY_STORAGE);
+  if(jbSaved){
+    try{
+      cloudConfig = JSON.parse(jbSaved);
+      connectCloud(cloudConfig);
+    }catch(e){ /* malformed saved config - ignore, local view stays usable */ }
+  }
+}
+async function saveTours(){
+  if(cloudConnected && cloudConfig){
+    try{ await jbPush(); }catch(e){ console.error('Bulut yazma hatası', e); setCloudStatus(false, 'Yazma hatası, tekrar denenecek.'); }
+    return;
+  }
+  try{
+    if(hasClaudeStorage){
+      await window.storage.set('tours', JSON.stringify(tours), false);
+    } else {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(tours));
+    }
+  }catch(e){ console.error('Kaydetme hatası', e); }
+}
+
+/* ---------- TABS ---------- */
+$('tabBtnCal').onclick = ()=>{
+  $('tabBtnCal').classList.add('active'); $('tabBtnEarn').classList.remove('active');
+  $('tabCalendar').classList.add('active'); $('tabEarnings').classList.remove('active');
+};
+$('tabBtnEarn').onclick = ()=>{
+  $('tabBtnEarn').classList.add('active'); $('tabBtnCal').classList.remove('active');
+  $('tabEarnings').classList.add('active'); $('tabCalendar').classList.remove('active');
+  renderEarnings();
+};
+
+/* ---------- CALENDAR ---------- */
+function getMatrix(year, month){
+  const first = new Date(year, month, 1);
+  const offset = (first.getDay()+6)%7;
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const total = offset + daysInMonth;
+  const weeksCount = Math.ceil(total/7);
+  const weeks = [];
+  let dayNum = 1 - offset;
+  for(let w=0; w<weeksCount; w++){
+    const week = [];
+    for(let d=0; d<7; d++){ week.push(new Date(year, month, dayNum)); dayNum++; }
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+function renderCalendar(){
+  const year = cur.getFullYear(), month = cur.getMonth();
+  const weeks = getMatrix(year, month);
+  const today = new Date();
+  const sortedTours = [...tours].sort((a,b)=> parseISO(a.start)-parseISO(b.start));
+
+  let html = `
+    <div class="month-nav">
+      <button class="nav-btn" id="prevBtn">‹</button>
+      <div style="text-align:center;">
+        <div class="title">${MONTHS[month]} ${year}</div>
+        <button class="today-btn" id="todayBtn">Bugün</button>
+      </div>
+      <button class="nav-btn" id="nextBtn">›</button>
+    </div>
+    <div class="cal">
+      <div class="weekday-row">${WEEKDAYS.map(w=>`<div>${w}</div>`).join('')}</div>
+  `;
+
+  weeks.forEach(week=>{
+    const weekStart = week[0], weekEnd = week[6];
+    html += `<div class="week"><div class="daynums">`;
+    week.forEach(day=>{
+      const inMonth = day.getMonth()===month;
+      const isToday = sameDay(day, today);
+      const isStartOfSomeTour = sortedTours.some(t=> sameDay(parseISO(t.start), day));
+      html += `<div class="daycell ${inMonth?'clickable':'pad'} ${isToday?'today':''}" data-date="${toISO(day)}">
+        ${isStartOfSomeTour && inMonth ? '<span class="stamp"></span>' : ''}
+        <span class="num">${day.getDate()}</span>
+      </div>`;
+    });
+    html += `</div>`;
+
+    const layers = [];
+    const barItems = [];
+    sortedTours.forEach((t, ti)=>{
+      const ts = parseISO(t.start), te = parseISO(t.end);
+      if(te < weekStart || ts > weekEnd) return;
+      const segStart = ts < weekStart ? weekStart : ts;
+      const segEnd = te > weekEnd ? weekEnd : te;
+      const startCol = dayDiff(weekStart, segStart);
+      const endCol = dayDiff(weekStart, segEnd);
+      let layer = 0;
+      while(layers[layer] && layers[layer].some(r => !(endCol < r[0] || startCol > r[1]))) layer++;
+      if(!layers[layer]) layers[layer]=[];
+      layers[layer].push([startCol,endCol]);
+      barItems.push({
+        col1:startCol+1, col2:endCol+2, layer,
+        capL: sameDay(segStart, ts), capR: sameDay(segEnd, te),
+        color: BAR_COLORS[ti % BAR_COLORS.length], id:t.id, title:t.title
+      });
+    });
+    if(barItems.length){
+      html += `<div class="bars">`;
+      barItems.forEach(b=>{
+        html += `<div class="bar ${b.capL?'cap-l':''} ${b.capR?'cap-r':''}" data-id="${b.id}"
+          style="grid-column:${b.col1}/${b.col2}; grid-row:${b.layer+1}; background:${b.color};">${b.capL? escapeHtml(b.title):''}</div>`;
+      });
+      html += `</div>`;
+    }
+    html += `</div>`;
+  });
+
+  html += `</div>`;
+  $('calWrap').innerHTML = html;
+
+  $('prevBtn').onclick = ()=>{ cur.setMonth(cur.getMonth()-1); renderCalendar(); };
+  $('nextBtn').onclick = ()=>{ cur.setMonth(cur.getMonth()+1); renderCalendar(); };
+  $('todayBtn').onclick = ()=>{ cur=new Date(); cur.setDate(1); renderCalendar(); };
+  document.querySelectorAll('.daycell.clickable').forEach(el=>{
+    el.onclick = ()=> openSheet(null, el.dataset.date);
+  });
+  document.querySelectorAll('.bar').forEach(el=>{
+    el.onclick = (e)=>{ e.stopPropagation(); openSheet(el.dataset.id); };
+  });
+}
+
+function routeLine(t){
+  if(!t.route && !t.returnAirport) return '';
+  const parts = [];
+  if(t.route) parts.push(escapeHtml(t.route.replace('-', ' → ')));
+  if(t.returnAirport){
+    const r = t.returnAirport.includes('-') ? t.returnAirport.replace('-', ' → ') : t.returnAirport;
+    parts.push('Dönüş: ' + escapeHtml(r));
+  }
+  return `<div class="route">${parts.join(' · ')}</div>`;
+}
+
+function renderList(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const sorted = [...tours].sort((a,b)=> parseISO(b.start)-parseISO(a.start));
+  let html = `<div class="section-title">Turlarım <span class="count">${tours.length} tur</span></div>`;
+  if(!sorted.length){
+    html += `<div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><br>
+      Henüz tur eklemediniz.<br>Sağ alttaki <b>+</b> butonuna dokunarak ilk turunuzu ekleyin.
+    </div>`;
+  } else {
+    sorted.forEach(t=>{
+      const s = parseISO(t.start), e = parseISO(t.end);
+      const isPast = e < today;
+      const days = dayDiff(s,e)+1;
+      const dateStr = s.getTime()===e.getTime()
+        ? `${s.getDate()} ${MONTHS[s.getMonth()]} ${s.getFullYear()}`
+        : `${s.getDate()} ${MONTHS[s.getMonth()]} – ${e.getDate()} ${MONTHS[e.getMonth()]} ${e.getFullYear()}`;
+      html += `<div class="tour-card ${isPast?'past':''}" data-id="${t.id}">
+        <div class="stamp-badge"><b>${days}</b><small>gün</small></div>
+        <div class="tour-info">
+          <div class="name">${escapeHtml(t.title)}</div>
+          <div class="dates">${dateStr}${isPast?' · Tamamlandı':''}</div>
+          ${routeLine(t)}
+        </div>
+      </div>`;
+    });
+  }
+  $('listWrap').innerHTML = html;
+  document.querySelectorAll('#listWrap .tour-card').forEach(el=>{
+    el.onclick = ()=> openSheet(el.dataset.id);
+  });
+}
+
+function render(){
+  if(!storageReady){ $('calWrap').innerHTML = '<div class="loading">Yükleniyor…</div>'; return; }
+  renderCalendar();
+  renderList();
+  if($('tabEarnings').classList.contains('active')) renderEarnings();
+}
+
+/* ---------- EARNINGS TAB ---------- */
+function setPeriod(p){
+  activePeriod = p;
+  document.querySelectorAll('.chip').forEach(c=> c.classList.toggle('active', c.dataset.p===p));
+  const today = new Date();
+  let s, e;
+  if(p==='thisMonth'){ s=new Date(today.getFullYear(), today.getMonth(),1); e=new Date(today.getFullYear(), today.getMonth()+1,0); }
+  else if(p==='lastMonth'){ s=new Date(today.getFullYear(), today.getMonth()-1,1); e=new Date(today.getFullYear(), today.getMonth(),0); }
+  else if(p==='thisYear'){ s=new Date(today.getFullYear(),0,1); e=new Date(today.getFullYear(),11,31); }
+  else if(p==='all'){ s=null; e=null; }
+  $('pStart').value = s ? toISO(s) : '';
+  $('pEnd').value = e ? toISO(e) : '';
+  renderEarnings();
+}
+document.querySelectorAll('.chip').forEach(c=> c.onclick = ()=> setPeriod(c.dataset.p));
+$('pStart').onchange = ()=>{ activePeriod='custom'; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); renderEarnings(); };
+$('pEnd').onchange = ()=>{ activePeriod='custom'; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); renderEarnings(); };
+
+function renderEarnings(){
+  const sVal = $('pStart').value, eVal = $('pEnd').value;
+  const s = sVal ? parseISO(sVal) : null;
+  const e = eVal ? parseISO(eVal) : null;
+
+  const filtered = tours.filter(t=>{
+    const ts = parseISO(t.start);
+    if(s && ts < s) return false;
+    if(e && ts > e) return false;
+    return true;
+  }).sort((a,b)=> parseISO(a.start)-parseISO(b.start));
+
+  const totals = {};
+  filtered.forEach(t=>{ totals[t.currency] = (totals[t.currency]||0) + Number(t.earnings||0); });
+
+  let statsHtml = '';
+  const currencies = Object.keys(totals);
+  if(!currencies.length){
+    statsHtml = `<div class="stat-card"><div class="label">Bu Dönem</div><div class="value">${fmtMoney(0,'TRY')}</div></div>`;
+  } else {
+    currencies.forEach(c=>{
+      statsHtml += `<div class="stat-card"><div class="label">${c} Kazanç</div><div class="value">${fmtMoney(totals[c], c)}</div></div>`;
+    });
+  }
+  statsHtml += `<div class="stat-card"><div class="label">Tur Sayısı</div><div class="value">${filtered.length}</div></div>`;
+  $('statsWrap').innerHTML = statsHtml;
+
+  let listHtml = `<div class="section-title">Dönem İçindeki Turlar <span class="count">${filtered.length} tur</span></div>`;
+  if(!filtered.length){
+    listHtml += `<div class="empty-state">Bu dönemde başlayan tur bulunmuyor.</div>`;
+  } else {
+    filtered.forEach(t=>{
+      const st = parseISO(t.start), en = parseISO(t.end);
+      const days = dayDiff(st,en)+1;
+      const dateStr = st.getTime()===en.getTime()
+        ? `${st.getDate()} ${MONTHS[st.getMonth()]} ${st.getFullYear()}`
+        : `${st.getDate()} ${MONTHS[st.getMonth()]} – ${en.getDate()} ${MONTHS[en.getMonth()]} ${en.getFullYear()}`;
+      listHtml += `<div class="tour-card" data-id="${t.id}">
+        <div class="stamp-badge"><b>${days}</b><small>gün</small></div>
+        <div class="tour-info">
+          <div class="name">${escapeHtml(t.title)}</div>
+          <div class="dates">${dateStr}</div>
+          ${routeLine(t)}
+        </div>
+        <div class="tour-earn">${fmtMoney(t.earnings, t.currency)}</div>
+      </div>`;
+    });
+  }
+  $('periodListWrap').innerHTML = listHtml;
+  document.querySelectorAll('#periodListWrap .tour-card').forEach(el=>{
+    el.onclick = ()=>{ openSheet(el.dataset.id); };
+  });
+}
+
+/* ---------- SHEET (ADD/EDIT) ---------- */
+let activeSheet = null;
+function openSheet(id, prefillDate){
+  editingId = id;
+  activeSheet = 'tour';
+  $('formErr').style.display='none';
+  document.querySelectorAll('.field.invalid').forEach(f=> f.classList.remove('invalid'));
+  if(id){
+    const t = tours.find(x=>x.id===id);
+    $('sheetTitle').textContent = 'Turu Düzenle';
+    $('fTitle').value = t.title;
+    $('fStart').value = t.start;
+    $('fEnd').value = t.end;
+    $('fRoute').value = t.route || '';
+    $('fReturn').value = t.returnAirport || '';
+    $('fEarn').value = t.earnings;
+    $('fCurrency').value = t.currency || 'TRY';
+    $('fNotes').value = t.notes || '';
+    $('btnDelete').style.display = 'block';
+    $('fEnd').min = t.start;
+  } else {
+    $('sheetTitle').textContent = 'Yeni Tur';
+    $('fTitle').value = '';
+    const d = prefillDate || toISO(new Date());
+    $('fStart').value = d;
+    $('fEnd').value = d;
+    $('fEnd').min = d;
+    $('fRoute').value = '';
+    $('fReturn').value = '';
+    $('fEarn').value = '';
+    $('fCurrency').value = 'TRY';
+    $('fNotes').value = '';
+    $('btnDelete').style.display = 'none';
+  }
+  $('backdrop').classList.add('show');
+  $('sheet').classList.add('show');
+}
+function closeSheet(){
+  $('backdrop').classList.remove('show');
+  $('sheet').classList.remove('show');
+  editingId = null;
+  activeSheet = null;
+}
+
+/* ---------- CLOUD SYNC (jsonbin.io, polling-based) ---------- */
+let cloudConfig = null, cloudConnected = false, pollTimer = null;
+const JB_KEY_STORAGE = 'tur-takvimi-jsonbin-config';
+const POLL_MS = 8000;
+
+function setCloudStatus(connected, text){
+  $('cloudDot').classList.toggle('on', connected);
+  $('cloudStatusText').textContent = text;
+}
+
+async function jbFetch(){
+  const res = await fetch(`https://api.jsonbin.io/v3/b/${cloudConfig.binId}/latest`, {
+    headers: { 'X-Master-Key': cloudConfig.apiKey }
+  });
+  if(!res.ok) throw new Error('okuma hatası (' + res.status + ')');
+  const data = await res.json();
+  return Array.isArray(data.record) ? data.record : [];
+}
+async function jbPush(){
+  const res = await fetch(`https://api.jsonbin.io/v3/b/${cloudConfig.binId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-Master-Key': cloudConfig.apiKey },
+    body: JSON.stringify(tours)
+  });
+  if(!res.ok) throw new Error('yazma hatası (' + res.status + ')');
+}
+
+async function cloudPoll(){
+  try{
+    const remote = JSON.stringify(await jbFetch());
+    if(remote !== JSON.stringify(tours)){
+      tours = JSON.parse(remote);
+      tours.forEach(t=>{ if(!t.currency) t.currency = 'TRY'; });
+      render();
+    }
+    cloudConnected = true;
+    setCloudStatus(true, 'Bağlı — birkaç saniye içinde tüm cihazlarda görünür');
+  }catch(e){
+    cloudConnected = false;
+    setCloudStatus(false, 'Bağlantı hatası: Bin ID / anahtarı kontrol edin.');
+  }
+}
+
+async function connectCloud(config){
+  cloudConfig = config;
+  if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  try{
+    const remote = await jbFetch(); // already normalized to [] if bin content isn't a valid tours array
+    if(remote.length === 0 && tours.length > 0){
+      // bin is new/empty (e.g. started with a placeholder) - upload this device's existing tours
+      await jbPush();
+    } else if(remote.length > 0){
+      // merge remote + local so neither side loses data, then sync the merge back up
+      const byId = {};
+      remote.forEach(t=> byId[t.id]=t);
+      tours.forEach(t=> { if(!byId[t.id]) byId[t.id]=t; });
+      tours = Object.values(byId);
+      tours.forEach(t=>{ if(!t.currency) t.currency = 'TRY'; });
+      await jbPush();
+    }
+    cloudConnected = true;
+    storageReady = true;
+    setCloudStatus(true, 'Bağlı — birkaç saniye içinde tüm cihazlarda görünür');
+    render();
+  }catch(e){
+    cloudConnected = false;
+    setCloudStatus(false, 'Bağlantı hatası: Bin ID / anahtarı kontrol edin. Yerel verileriniz görünmeye devam ediyor.');
+    render();
+  }
+  pollTimer = setInterval(cloudPoll, POLL_MS);
+  return true;
+}
+
+function openCloudSheet(){
+  activeSheet = 'cloud';
+  $('cloudErr').style.display = 'none';
+  const saved = localStorage.getItem(JB_KEY_STORAGE);
+  if(saved){
+    try{ const cfg = JSON.parse(saved); $('jbBinId').value = cfg.binId||''; $('jbApiKey').value = cfg.apiKey||''; }catch(e){}
+  }
+  setCloudStatus(cloudConnected, cloudConnected ? 'Bağlı — birkaç saniye içinde tüm cihazlarda görünür' : 'Bağlı değil — sadece bu cihazda saklanıyor');
+  $('backdrop').classList.add('show');
+  $('cloudSheet').classList.add('show');
+}
+function closeCloudSheet(){
+  $('backdrop').classList.remove('show');
+  $('cloudSheet').classList.remove('show');
+  activeSheet = null;
+}
+
+$('btnCloud').onclick = openCloudSheet;
+$('btnCloudCancel').onclick = closeCloudSheet;
+$('btnCloudSave').onclick = async ()=>{
+  const binId = $('jbBinId').value.trim();
+  const apiKey = $('jbApiKey').value.trim();
+  const errEl = $('cloudErr');
+  if(!binId || !apiKey){ errEl.textContent='Her iki alanı da doldurun.'; errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  const config = { binId, apiKey };
+  localStorage.setItem(JB_KEY_STORAGE, JSON.stringify(config));
+  connectCloud(config);
+  closeCloudSheet();
+};
+$('btnCloudDisable').onclick = ()=>{
+  localStorage.removeItem(JB_KEY_STORAGE);
+  if(pollTimer) clearInterval(pollTimer);
+  cloudConnected = false;
+  cloudConfig = null;
+  closeCloudSheet();
+  loadTours();
+};
+
+/* ---------- EXPORT / IMPORT (manual cross-device sync) ---------- */
+$('btnExport').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(tours, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = url;
+  a.download = `tur-takvimi-yedek-${toISO(d)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+};
+
+$('btnImport').onclick = ()=> $('importFile').click();
+$('importFile').onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev)=>{
+    try{
+      const imported = JSON.parse(ev.target.result);
+      if(!Array.isArray(imported)) throw new Error('bad format');
+      let added = 0, updated = 0;
+      imported.forEach(it=>{
+        if(!it.id || !it.title || !it.start || !it.end) return;
+        const existing = tours.find(t=>t.id===it.id);
+        if(existing){ Object.assign(existing, it); updated++; }
+        else { tours.push(it); added++; }
+      });
+      await saveTours();
+      render();
+      alert(`İçe aktarma tamamlandı: ${added} yeni tur eklendi, ${updated} tur güncellendi.`);
+    }catch(err){
+      alert('Dosya okunamadı. Lütfen bu uygulamadan dışa aktarılmış bir .json dosyası seçin.');
+    }
+    $('importFile').value = '';
+  };
+  reader.readAsText(file);
+};
+
+$('fab').onclick = ()=> openSheet(null);
+$('backdrop').onclick = ()=>{ if(activeSheet==='cloud') closeCloudSheet(); else closeSheet(); };
+$('btnCancel').onclick = closeSheet;
+
+/* Keep end date valid relative to start date - prevents silent save failures on mobile */
+$('fStart').onchange = ()=>{
+  const s = $('fStart').value;
+  if(s){
+    $('fEnd').min = s;
+    if($('fEnd').value && $('fEnd').value < s){ $('fEnd').value = s; }
+  }
+};
+$('fEnd').onchange = ()=>{
+  const s = $('fStart').value, e = $('fEnd').value;
+  if(s && e && e < s){ $('fStart').value = e; }
+};
+
+function showFormError(msg, ...fieldIds){
+  const errEl = $('formErr');
+  errEl.textContent = msg;
+  errEl.style.display = 'block';
+  document.querySelectorAll('.field.invalid').forEach(f=> f.classList.remove('invalid'));
+  fieldIds.forEach(id=>{ const el = $(id); if(el) el.closest('.field').classList.add('invalid'); });
+  errEl.scrollIntoView({block:'center', behavior:'smooth'});
+}
+$('fRoute').oninput = ()=>{
+  let v = $('fRoute').value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);
+  if(v.length > 3) v = v.slice(0,3) + '-' + v.slice(3);
+  $('fRoute').value = v;
+};
+$('fReturn').oninput = ()=>{
+  let v = $('fReturn').value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);
+  if(v.length > 3) v = v.slice(0,3) + '-' + v.slice(3);
+  $('fReturn').value = v;
+};
+
+$('btnSave').onclick = async ()=>{
+  const title = $('fTitle').value.trim();
+  const start = $('fStart').value;
+  const end = $('fEnd').value;
+  const earn = parseFloat($('fEarn').value || '0');
+  const currency = $('fCurrency').value;
+  const route = $('fRoute').value.trim();
+  const returnAirport = $('fReturn').value.trim();
+  const notes = $('fNotes').value.trim();
+
+  if(!title){ showFormError('Tur adı girin.', 'fTitle'); return; }
+  if(!start){ showFormError('Başlangıç tarihi girin.', 'fStart'); return; }
+  if(!end){ showFormError('Bitiş tarihi girin.', 'fEnd'); return; }
+  if(parseISO(end) < parseISO(start)){ showFormError('Bitiş tarihi başlangıçtan önce olamaz.', 'fStart', 'fEnd'); return; }
+  if(isNaN(earn) || earn < 0){ showFormError('Geçerli bir kazanç girin.', 'fEarn'); return; }
+  if(route && !/^[A-Z]{3}-[A-Z]{3}$/.test(route)){ showFormError('Gidiş parkuru "IST-ZRH" formatında olmalı.', 'fRoute'); return; }
+  if(returnAirport && !/^[A-Z]{3}-[A-Z]{3}$/.test(returnAirport)){ showFormError('Dönüş parkuru "ZRH-IST" formatında olmalı.', 'fReturn'); return; }
+
+  if(editingId){
+    const t = tours.find(x=>x.id===editingId);
+    Object.assign(t, {title, start, end, earnings:earn, currency, route, returnAirport, notes});
+  } else {
+    tours.push({ id: 't'+Date.now()+Math.random().toString(36).slice(2,7), title, start, end, earnings:earn, currency, route, returnAirport, notes });
+  }
+  await saveTours();
+  closeSheet();
+  render();
+};
+
+$('btnDelete').onclick = async ()=>{
+  tours = tours.filter(x=>x.id!==editingId);
+  await saveTours();
+  closeSheet();
+  render();
+};
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+loadTours();
+</script>
+</body>
+</html>
