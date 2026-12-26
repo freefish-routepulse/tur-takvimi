@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tur Takvimi</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#10202B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f1d27;
+      --panel: #162936;
+      --panel-2: #1d3546;
+      --text: #eef4f8;
+      --muted: #9fb3c2;
+      --accent: #eab308;
+      --accent-ink: #0f172a;
+      --border: #2c485c;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px; }
+    .eyebrow { text-align: center; font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+    h1 { text-align: center; margin: 4px 0 16px; font-size: 28px; }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--panel); padding: 5px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .tab {
+      border: 0; background: transparent; color: var(--muted); padding: 10px;
+      border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: var(--accent-ink); }
+    .toolbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn.danger { background: transparent; color: #fca5a5; border-color: #7f1d1d; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-top: 14px;
+    }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cal-title { text-align: center; font-weight: 700; font-size: 17px; }
+    .cal-sub { text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 2px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .dow { font-size: 11px; color: var(--muted); padding: 4px 0; }
+    .day {
+      background: var(--panel-2); border: 1px solid transparent; border-radius: 10px;
+      padding: 10px 4px; cursor: pointer; min-height: 52px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; font-size: 13px; color: var(--text);
+    }
+    .day.muted { opacity: .4; }
+    .day.today { border-color: var(--ok); }
+    .day.selected { border-color: var(--accent); background: #264357; }
+    .dots { display: flex; gap: 3px; height: 6px; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
+    .tour-item {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; gap: 12px;
+    }
+    .tour-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 14px; }
+    .fab {
+      position: fixed; right: 20px; bottom: 20px; width: 56px; height: 56px;
+      border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink);
+      font-size: 28px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 24px rgba(0,0,0,.4);
+      z-index: 40;
+    }
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.68); display: none;
+      align-items: flex-end; justify-content: center; z-index: 60;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 640px; max-height: 92vh; overflow: auto;
+      background: var(--panel); border-top-left-radius: 20px; border-top-right-radius: 20px;
+      padding: 18px 18px 28px; border: 1px solid var(--border);
+    }
+    .handle { width: 42px; height: 4px; background: var(--border); border-radius: 999px; margin: 0 auto 14px; }
+    label { display: block; font-size: 11px; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; margin: 12px 0 6px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 14px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .err { color: #fca5a5; font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .ocr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ocr-btn {
+      background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px;
+      padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .ocr-status { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .sync-box { display: grid; gap: 10px; margin-top: 10px; }
+    .earn-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Tur Rehberi Defteri</div>
+    <h1>Tur Takvimi</h1>
+
+    <div class="tabs">
+      <button id="tabCal" class="tab active" type="button">Takvim</button>
+      <button id="tabEarn" class="tab" type="button">Kazançlar</button>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnSync" class="btn" type="button">Bulut Senkronu</button>
+      <button id="btnExport" class="btn" type="button">Yedek Al</button>
+      <button id="btnImport" class="btn" type="button">Yedek Yükle</button>
+    </div>
+    <input id="importFile" type="file" accept="application/json,.json" hidden />
+
+    <section id="viewCal">
+      <div class="card">
+        <div class="cal-head">
+          <button id="prevMonth" class="btn" type="button">&lt;</button>
+          <div>
+            <div id="calTitle" class="cal-title"></div>
+            <button id="goToday" class="cal-sub" type="button" style="background:none;border:0;width:100%;">Bugün</button>
+          </div>
+          <button id="nextMonth" class="btn" type="button">&gt;</button>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Turlarım</strong>
+          <span id="tourCount" style="color:var(--muted);font-size:12px;">0 tur</span>
+        </div>
+        <div id="tourList"></div>
+      </div>
+    </section>
+
+    <section id="viewEarn" style="display:none;">
+      <div class="card">
+        <strong>Kazanç Özeti</strong>
+        <div id="earnSummary" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <button id="fabAdd" class="fab" type="button" aria-label="Yeni Tur">+</button>
+
+  <div id="tourSheet" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="ocr-head">
+        <h2 id="sheetTitle" style="margin:0;font-size:20px;">Yeni Tur</h2>
+        <button id="btnOcrFill" class="ocr-btn" type="button">Fotodan Doldur</button>
+      </div>
+      <input id="ocrFile" type="file" accept="image/*" capture="environment" hidden />
+      <div id="ocrStatus" class="ocr-status">İsteğe bağlı: Tur programının fotoğrafından ad, tarih ve parkur doldur.</div>
+
+      <label for="fTitle">Tur Adı</label>
+      <input id="fTitle" type="text" placeholder="Örn. Kapadokya Balon Turu" />
+
+      <div class="row-2">
+        <div>
+          <label for="fStart">Başlangıç</label>
+          <input id="fStart" type="date" />
+        </div>
+        <div>
+          <label for="fEnd">Bitiş</label>
+          <input id="fEnd" type="date" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="fRoute">Gidiş Parkuru (IATA)</label>
+          <input id="fRoute" type="text" placeholder="IST-ZRH" maxlength="7" />
+        </div>
+        <div>
+          <label for="fReturn">Dönüş Parkuru (IATA)</label>
+          <input id="fReturn" type="text" placeholder="ZRH-IST" maxlength="7" />
+        </div>
+      </div>
+      <div class="hint">Havalimanı kodları opsiyoneldir. Gidiş ve dönüş parkurları "IST-ZRH" şeklinde girilir.</div>
+
+      <div class="row-2">
+        <div>
+          <label for="fEarn">Kazanç</label>
+          <input id="fEarn" type="number" step="0.01" min="0" value="0" />
+        </div>
+        <div>
+          <label for="fCurrency">Birim</label>
+          <select id="fCurrency">
+            <option value="TRY">₺ TRY</option>
+            <option value="EUR">€ EUR</option>
+            <option value="USD">$ USD</option>
+            <option value="BGN">лв BGN</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="fNotes">Not (Opsiyonel)</label>
+      <textarea id="fNotes" rows="3" placeholder="Grup büyüklüğü, müşteri adı vb."></textarea>
+
+      <div id="formError" class="err"></div>
+
+      <div class="sheet-actions">
+        <button id="btnCancel" class="btn" type="button">Vazgeç</button>
+        <button id="btnSave" class="btn primary" type="button">Kaydet</button>
+      </div>
+      <button id="btnDelete" class="btn danger" type="button" style="width:100%;margin-top:10px;display:none;">Turu Sil</button>
+    </div>
+  </div>
+
+  <div id="syncSheet" class="sheet-backdrop">
+    <div class="sheet">
+      <div class="handle"></div>
+      <h2 style="margin:0 0 8px;font-size:20px;">Bulut Senkronu (JSONBin)</h2>
+      <div class="sync-box">
+        <div>
+          <label for="syncBin">Bin ID</label>
+          <input id="syncBin" type="text" placeholder="6a8af2b7f5f4af5e29386cbd" />
+        </div>
+        <div>
+          <label for="syncKey">X-Master-Key</label>
+          <input id="syncKey" type="password" placeholder="Gizli anahtar" />
+        </div>
+        <div class="row-2">
+          <button id="btnPull" class="btn" type="button">Buluttan Çek</button>
+          <button id="btnPush" class="btn primary" type="button">Buluta Gönder</button>
+        </div>
+        <button id="btnSyncClose" class="btn" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script>
+    const STORAGE_KEY = 'freefish_tur_takvimi_v2';
+    const SYNC_KEY = 'freefish_tur_sync_v2';
+    const DEFAULT_BIN = '6a8af2b7f5f4af5e29386cbd';
+    const $ = (id) => document.getElementById(id);
+
+    let tours = [];
+    let editingId = null;
+    let selectedDate = toISO(new Date());
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+
+    function toISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    function parseISO(str) {
+      const [y, m, d] = (str || '').split('-').map(Number);
+      return new Date(y || 2026, (m || 1) - 1, d || 1);
+    }
+    function showFormError(msg, focusId) {
+      $('formError').textContent = msg;
+      if (focusId && $(focusId)) $(focusId).focus();
+    }
+    function saveTours() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tours));
+    }
+    function loadTours() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        tours = Array.isArray(raw) ? raw : [];
+      } catch {
+        tours = [];
+      }
+      render();
+    }
+    function openSheet(tour = null) {
+      editingId = tour ? tour.id : null;
+      $('sheetTitle').textContent = tour ? 'Turu Düzenle' : 'Yeni Tur';
+      $('btnDelete').style.display = tour ? 'block' : 'none';
+      $('formError').textContent = '';
+      $('ocrStatus').textContent = 'İsteğe bağlı: Tur programının fotoğrafından ad, tarih ve parkur doldur.';
+      $('fTitle').value = tour?.title || '';
+      $('fStart').value = tour?.start || selectedDate;
+      $('fEnd').value = tour?.end || tour?.start || selectedDate;
+      $('fRoute').value = tour?.route || '';
+      $('fReturn').value = tour?.returnAirport || '';
+      $('fEarn').value = tour?.earnings ?? 0;
+      $('fCurrency').value = tour?.currency || 'TRY';
+      $('fNotes').value = tour?.notes || '';
+      $('tourSheet').classList.add('open');
+    }
+    function closeSheet() {
+      $('tourSheet').classList.remove('open');
+      editingId = null;
+    }
+    function renderCalendar() {
+      const months = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+      const dows = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+      $('calTitle').textContent = `${months[viewMonth]} ${viewYear}`;
+      const first = new Date(viewYear, viewMonth, 1);
+      const offset = (first.getDay() + 6) % 7;
+      const start = new Date(viewYear, viewMonth, 1 - offset);
+      const todayISO = toISO(new Date());
+
+      let html = dows.map(d => `<div class="dow">${d}</div>`).join('');
+      for (let i = 0; i < 42; i++) {
+        const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        const iso = toISO(cur);
+        const inMonth = cur.getMonth() === viewMonth;
+        const count = tours.filter(t => t.start <= iso && (t.end || t.start) >= iso).length;
+        const cls = ['day', inMonth ? '' : 'muted', iso === todayISO ? 'today' : '', iso === selectedDate ? 'selected' : ''].filter(Boolean).join(' ');
+        const dots = Array.from({ length: Math.min(count, 3) }, () => '<span class="dot"></span>').join('');
+        html += `<button type="button" class="${cls}" data-iso="${iso}"><span>${cur.getDate()}</span><span class="dots">${dots}</span></button>`;
+      }
+      $('calGrid').innerHTML = html;
+      $('calGrid').querySelectorAll('.day').forEach(btn => {
+        btn.onclick = () => { selectedDate = btn.dataset.iso; render(); };
+      });
+    }
+    function renderTours() {
+      const sorted = [...tours].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      $('tourCount').textContent = `${sorted.length} tur`;
+      if (!sorted.length) {
+        $('tourList').innerHTML = '<div class="empty">Henüz tur eklemediniz.<br/>Sağ alttaki + butonuna dokunarak ilk turunuzu ekleyin.</div>';
+        return;
+      }
+      $('tourList').innerHTML = sorted.map(t => {
+        const parkur = [t.route, t.returnAirport].filter(Boolean).join(' / ');
+        return `<div class="tour-item"><div><strong>${escapeHtml(t.title)}</strong><div class="tour-meta">${t.start}${t.end && t.end !== t.start ? ' → ' + t.end : ''}${parkur ? ' · ' + escapeHtml(parkur) : ''}</div>${t.notes ? `<div class="tour-meta">${escapeHtml(t.notes)}</div>` : ''}</div><div style="text-align:right;white-space:nowrap;"><div style="font-weight:700;color:var(--accent);">${Number(t.earnings || 0).toLocaleString('tr-TR')} ${escapeHtml(t.currency || 'TRY')}</div><button type="button" class="btn" style="margin-top:6px;padding:5px 10px;" data-edit="${t.id}">Düzenle</button></div></div>`;
+      }).join('');
+      $('tourList').querySelectorAll('[data-edit]').forEach(btn => {
+        btn.onclick = () => {
+          const found = tours.find(x => x.id === btn.dataset.edit);
+          if (found) openSheet(found);
+        };
+      });
+    }
+    function renderEarnings() {
+      const totals = {};
+      tours.forEach(t => { const cur = t.currency || 'TRY'; totals[cur] = (totals[cur] || 0) + Number(t.earnings || 0); });
+      const entries = Object.entries(totals);
+      $('earnSummary').innerHTML = entries.length
+        ? entries.map(([k, v]) => `<div class="earn-row"><span>${k}</span><strong>${v.toLocaleString('tr-TR')} ${k}</strong></div>`).join('')
+        : '<div class="empty">Kazanç kaydı bulunmuyor.</div>';
+    }
+    function render() { renderCalendar(); renderTours(); renderEarnings(); }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    $('tabCal').onclick = () => { $('tabCal').classList.add('active'); $('tabEarn').classList.remove('active'); $('viewCal').style.display = 'block'; $('viewEarn').style.display = 'none'; };
+    $('tabEarn').onclick = () => { $('tabEarn').classList.add('active'); $('tabCal').classList.remove('active'); $('viewEarn').style.display = 'block'; $('viewCal').style.display = 'none'; };
+    $('prevMonth').onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); };
+    $('nextMonth').onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); };
+    $('goToday').onclick = () => { const now = new Date(); viewYear = now.getFullYear(); viewMonth = now.getMonth(); selectedDate = toISO(now); render(); };
+
+    $('fabAdd').onclick = () => openSheet(null);
+    $('btnCancel').onclick = closeSheet;
+    $('tourSheet').onclick = (e) => { if (e.target === $('tourSheet')) closeSheet(); };
+
+    $('btnSave').onclick = () => {
+      const title = $('fTitle').value.trim();
+      const start = $('fStart').value;
+      const end = $('fEnd').value;
+      const earn = Number($('fEarn').value);
+      const currency = $('fCurrency').value;
+      const route = $('fRoute').value.trim().toUpperCase();
+      const returnAirport = $('fReturn').value.trim().toUpperCase();
+      const notes = $('fNotes').value.trim();
+      if (!title) { showFormError('Tur adı girin.', 'fTitle'); return; }
+      if (!start) { showFormError('Başlangıç tarihi girin.', 'fStart'); return; }
+      if (!end) { showFormError('Bitiş tarihi girin.', 'fEnd'); return; }
+      if (parseISO(end) < parseISO(start)) { showFormError('Bitiş tarihi başlangıçtan önce olamaz.', 'fStart'); return; }
+      if (isNaN(earn) || earn < 0) { showFormError('Geçerli bir kazanç girin.', 'fEarn'); return; }
+      if (route && !/^[A-Z]{3}-[A-Z]{3}$/.test(route)) { showFormError('Gidiş parkuru "IST-ZRH" formatında olmalı.', 'fRoute'); return; }
+      if (returnAirport && !/^[A-Z]{3}-[A-Z]{3}$/.test(returnAirport)) { showFormError('Dönüş parkuru "ZRH-IST" formatında olmalı.', 'fReturn'); return; }
+      if (editingId) {
+        const t = tours.find(x => x.id === editingId);
+        if (t) Object.assign(t, { title, start, end, earnings: earn, currency, route, returnAirport, notes });
+      } else {
+        tours.push({ id: 't' + Date.now() + Math.random().toString(36).slice(2, 7), title, start, end, earnings: earn, currency, route, returnAirport, notes });
+      }
+      selectedDate = start;
+      const d = parseISO(start);
+      viewYear = d.getFullYear(); viewMonth = d.getMonth();
+      saveTours(); closeSheet(); render();
+    };
+
+    $('btnDelete').onclick = () => {
+      if (!editingId) return;
+      tours = tours.filter(x => x.id !== editingId);
+      saveTours(); closeSheet(); render();
+    };
+
+    $('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(tours, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `tur-takvimi-${toISO(new Date())}.json`;
+      a.click(); URL.revokeObjectURL(a.href);
+    };
+    $('btnImport').onclick = () => $('importFile').click();
+    $('importFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const list = Array.isArray(parsed) ? parsed : parsed?.tours;
+        if (!Array.isArray(list)) throw new Error('Geçersiz yedek formatı.');
+        tours = list; saveTours(); render(); alert(`${tours.length} tur içe aktarıldı.`);
+      } catch (err) { alert('Yedek okunamadı: ' + err.message); }
+      finally { e.target.value = ''; }
+    };
+
+    $('btnSync').onclick = () => {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+        $('syncBin').value = cfg.bin || DEFAULT_BIN;
+        $('syncKey').value = cfg.key || '';
+      } catch {
+        $('syncBin').value = DEFAULT_BIN;
+      }
+      $('syncSheet').classList.add('open');
+    };
+    $('btnSyncClose').onclick = () => $('syncSheet').classList.remove('open');
+    $('btnPush').onclick = async () => {
+      const bin = $('syncBin').value.trim(); const key = $('syncKey').value.trim();
+      if (!bin || !key) { alert('Bin ID ve anahtar girin.'); return; }
+      localStorage.setItem(SYNC_KEY, JSON.stringify({ bin, key }));
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(bin)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': key },
+        body: JSON.stringify(tours)
+      });
+      alert(res.ok ? 'Buluta gönderildi.' : 'Gönderim hatası: ' + res.status);
+    };
+    $('btnPull').onclick = async () => {
+      const bin = $('syncBin').value.trim(); const key = $('syncKey').value.trim();
+      if (!bin || !key) { alert('Bin ID ve anahtar girin.'); return; }
+      localStorage.setItem(SYNC_KEY, JSON.stringify({ bin, key }));
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(bin)}/latest`, { headers: { 'X-Master-Key': key } });
+      if (!res.ok) { alert('Çekme hatası: ' + res.status); return; }
+      const json = await res.json();
+      const list = Array.isArray(json?.record) ? json.record : json?.record?.tours;
+      if (Array.isArray(list)) { tours = list; saveTours(); render(); alert(`${tours.length} tur buluttan çekildi.`); }
+      else { alert('Bulut verisi beklenen formatta değil.'); }
+    };
+
+    const monthsMap = { ocak:'01', şubat:'02', subat:'02', mart:'03', nisan:'04', mayıs:'05', mayis:'05', haziran:'06', temmuz:'07', ağustos:'08', agustos:'08', eylül:'09', eylul:'09', ekim:'10', kasım:'11', kasim:'11', aralık:'12', aralik:'12' };
+    function toIsoNum(d, m, y) {
+      const year = y ? (y.length === 2 ? '20' + y : y) : String(viewYear);
+      return `${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    }
+    function parseTourText(text) {
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const full = lines.join(' ');
+      let start = '', end = '';
+      const range = full.match(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?\s*[-–]\s*(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/);
+      if (range) { const y = range[6] || range[3] || String(viewYear); start = toIsoNum(range[1], range[2], y); end = toIsoNum(range[4], range[5], y); }
+      else { const nums = [...full.matchAll(/(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?/g)].map(m => toIsoNum(m[1], m[2], m[3])); if (nums.length) { start = nums[0]; end = nums[nums.length - 1]; } }
+      if (!start) {
+        const tr = full.toLowerCase().match(/(\d{1,2})\s*(ocak|şubat|subat|mart|nisan|mayıs|mayis|haziran|temmuz|ağustos|agustos|eylül|eylul|ekim|kasım|kasim|aralık|aralik)(?:\s*(\d{4}))?/);
+        if (tr) { start = toIsoNum(tr[1], monthsMap[tr[2]], tr[3]); end = start; }
+      }
+      const routes = [...full.matchAll(/\b([A-Z]{3}-[A-Z]{3})\b/g)].map(m => m[1]);
+      const title = (lines.find(l => l.length >= 4 && !/^\d{1,2}[./-]\d{1,2}/.test(l)) || lines[0] || '').slice(0, 80);
+      return { title, start, end, route: routes[0] || '', returnAirport: routes[1] || '' };
+    }
+
+    $('btnOcrFill').onclick = () => $('ocrFile').click();
+    $('ocrFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!window.Tesseract) {
+        $('ocrStatus').textContent = 'OCR kütüphanesi yüklenemedi; alanları elle doldurabilirsin.';
+        e.target.value = '';
+        return;
+      }
+      $('btnOcrFill').disabled = true;
+      $('ocrStatus').textContent = 'Fotoğraf okunuyor...';
+      try {
+        const res = await window.Tesseract.recognize(file, 'tur+eng');
+        const parsed = parseTourText(res.data.text || '');
+        if (parsed.title) $('fTitle').value = parsed.title;
+        if (parsed.start) $('fStart').value = parsed.start;
+        if (parsed.end || parsed.start) $('fEnd').value = parsed.end || parsed.start;
+        if (parsed.route) $('fRoute').value = parsed.route;
+        if (parsed.returnAirport) $('fReturn').value = parsed.returnAirport;
+        $('ocrStatus').textContent = parsed.start ? `Okundu: ${parsed.start}${parsed.end && parsed.end !== parsed.start ? ' → ' + parsed.end : ''}. Kontrol edip Kaydet'e bas.` : 'Metin okundu ama tarih bulunamadı; alanları elle kontrol edebilirsin.';
+      } catch (err) {
+        $('ocrStatus').textContent = 'OCR hatası: ' + (err?.message || err);
+      } finally {
+        $('btnOcrFill').disabled = false;
+        e.target.value = '';
+      }
+    };
+
+    loadTours();
+  </script>
+</body>
+</html>
