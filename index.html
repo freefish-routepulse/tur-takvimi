@@ -151,8 +151,15 @@
 
     <section id="viewEarn" style="display:none;">
       <div class="card">
-        <strong>Kazanç Özeti</strong>
+        <strong>Kazanç Özeti (Toplam)</strong>
         <div id="earnSummary" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Tur Bazlı Kazançlar</strong>
+          <span id="earnTourCount" style="color:var(--muted);font-size:12px;">0 tur</span>
+        </div>
+        <div id="earnList" style="margin-top:8px;"></div>
       </div>
     </section>
   </div>
@@ -349,11 +356,34 @@
     }
     function renderEarnings() {
       const totals = {};
-      tours.forEach(t => { const cur = t.currency || 'TRY'; totals[cur] = (totals[cur] || 0) + Number(t.earnings || 0); });
+      tours.forEach(t => {
+        const cur = t.currency || 'TRY';
+        totals[cur] = (totals[cur] || 0) + Number(t.earnings || 0);
+      });
       const entries = Object.entries(totals);
       $('earnSummary').innerHTML = entries.length
-        ? entries.map(([k, v]) => `<div class="earn-row"><span>${k}</span><strong>${v.toLocaleString('tr-TR')} ${k}</strong></div>`).join('')
+        ? entries.map(([k, v]) => `<div class="earn-row"><span>${escapeHtml(k)}</span><strong>${v.toLocaleString('tr-TR')} ${escapeHtml(k)}</strong></div>`).join('')
         : '<div class="empty">Kazanç kaydı bulunmuyor.</div>';
+
+      const sorted = [...tours].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      $('earnTourCount').textContent = `${sorted.length} tur`;
+      if (!sorted.length) {
+        $('earnList').innerHTML = '<div class="empty">Tur kaydı bulunmuyor.</div>';
+        return;
+      }
+      $('earnList').innerHTML = sorted.map(t => {
+        const cur = t.currency || 'TRY';
+        const amt = Number(t.earnings || 0).toLocaleString('tr-TR');
+        const tarih = t.end && t.end !== t.start ? `${t.start} → ${t.end}` : (t.start || '');
+        return `<div class="earn-row"><div><strong>${escapeHtml(t.title)}</strong><div class="tour-meta">${escapeHtml(tarih)}</div></div><div style="text-align:right;white-space:nowrap;"><strong>${amt} ${escapeHtml(cur)}</strong><div><button type="button" class="btn" style="margin-top:6px;padding:4px 9px;font-size:12px;" data-earn-edit="${t.id}">Düzenle</button></div></div></div>`;
+      }).join('');
+
+      $('earnList').querySelectorAll('[data-earn-edit]').forEach(btn => {
+        btn.onclick = () => {
+          const found = tours.find(x => x.id === btn.dataset.earnEdit);
+          if (found) openSheet(found);
+        };
+      });
     }
     function render() { renderCalendar(); renderTours();  }
     function escapeHtml(s) {
