@@ -338,7 +338,7 @@
       }
       $('tourList').innerHTML = sorted.map(t => {
         const parkur = [t.route, t.returnAirport].filter(Boolean).join(' / ');
-        return `<div class="tour-item"><div><strong>${escapeHtml(t.title)}</strong><div class="tour-meta">${t.start}${t.end && t.end !== t.start ? ' → ' + t.end : ''}${parkur ? ' · ' + escapeHtml(parkur) : ''}</div>${t.notes ? `<div class="tour-meta">${escapeHtml(t.notes)}</div>` : ''}</div><div style="text-align:right;white-space:nowrap;"><div style="font-weight:700;color:var(--accent);">${Number(t.earnings || 0).toLocaleString('tr-TR')} ${escapeHtml(t.currency || 'TRY')}</div><button type="button" class="btn" style="margin-top:6px;padding:5px 10px;" data-edit="${t.id}">Düzenle</button></div></div>`;
+        return `<div class="tour-item"><div><strong>${escapeHtml(t.title)}</strong><div class="tour-meta">${t.start}${t.end && t.end !== t.start ? ' → ' + t.end : ''}${parkur ? ' · ' + escapeHtml(parkur) : ''}</div>${t.notes ? `<div class="tour-meta">${escapeHtml(t.notes)}</div>` : ''}</div><div style="text-align:right;white-space:nowrap;"><button type="button" class="btn" style="margin-top:6px;padding:5px 10px;" data-edit="${t.id}">Düzenle</button></div></div>`;
       }).join('');
       $('tourList').querySelectorAll('[data-edit]').forEach(btn => {
         btn.onclick = () => {
