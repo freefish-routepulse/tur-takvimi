@@ -355,13 +355,13 @@
         ? entries.map(([k, v]) => `<div class="earn-row"><span>${k}</span><strong>${v.toLocaleString('tr-TR')} ${k}</strong></div>`).join('')
         : '<div class="empty">Kazanç kaydı bulunmuyor.</div>';
     }
-    function render() { renderCalendar(); renderTours(); renderEarnings(); }
+    function render() { renderCalendar(); renderTours();  }
     function escapeHtml(s) {
       return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
     $('tabCal').onclick = () => { $('tabCal').classList.add('active'); $('tabEarn').classList.remove('active'); $('viewCal').style.display = 'block'; $('viewEarn').style.display = 'none'; };
-    $('tabEarn').onclick = () => { $('tabEarn').classList.add('active'); $('tabCal').classList.remove('active'); $('viewEarn').style.display = 'block'; $('viewCal').style.display = 'none'; };
+    $('tabEarn').onclick = () => { $('tabEarn').classList.add('active'); $('tabCal').classList.remove('active'); $('viewEarn').style.display = 'block'; $('viewCal').style.display = 'none'; renderEarnings(); };
     $('prevMonth').onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); };
     $('nextMonth').onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); };
     $('goToday').onclick = () => { const now = new Date(); viewYear = now.getFullYear(); viewMonth = now.getMonth(); selectedDate = toISO(now); render(); };
